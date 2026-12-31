@@ -1,7 +1,7 @@
 {
   "name": "Guardias y Coberturas Médicas",
   "short_name": "Guardias MG",
-  "description": "Gestión de guardias 24h, nodos 12h, centros de salud, licencias y calendario imprimible (15 al 14).",
+  "description": "Gestión e impresión A4 apaisada de Guardias (mes completo) y Coberturas (semana Lun-Vie o rango seleccionable), ciclos 15 al 14.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0f172a",

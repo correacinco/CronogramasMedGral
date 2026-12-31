@@ -14,57 +14,175 @@
       --card: #ffffff;
       --border: #cbd5e1;
       --nodo: #fef08a;
+      --nodo-lbl: #fde047;
       --guardia: #dbeafe;
       --cob: #dcfce7;
+      --otras: #f3e8ff;
       --err: #fecaca;
       --err-txt: #991b1b;
       --ok-txt: #166534;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: #0f172a; }
-    header { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
-    header h1 { margin: 0; font-size: 16px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    select, input, button { padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+    header { background: var(--navy); color: #fff; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+    header h1 { margin: 0; font-size: 15px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    select, input, button { padding: 6px 9px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; }
     button { background: #fff; color: var(--navy); font-weight: 600; cursor: pointer; }
     button.primary { background: #fef08a; color: #0f172a; border-color: #eab308; }
     button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-    .tabs { display: flex; gap: 6px; padding: 10px 16px; background: #e2e8f0; overflow-x: auto; }
-    .tab { padding: 8px 14px; border-radius: 8px; background: #fff; border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .tabs { display: flex; gap: 6px; padding: 8px 14px; background: #e2e8f0; overflow-x: auto; }
+    .tab { padding: 7px 12px; border-radius: 8px; background: #fff; border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 12px; white-space: nowrap; }
     .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    main { padding: 14px 16px; max-width: 1400px; margin: 0 auto; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
-    .alerts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .alert { background: var(--err); color: var(--err-txt); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
-    .ok-banner { background: var(--cob); color: var(--ok-txt); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
-    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; }
-    .dow-hdr { background: var(--slate); color: #fff; text-align: center; padding: 8px; font-weight: 700; font-size: 12px; border-radius: 6px; }
-    .day-card { border: 2px solid #0f172a; border-radius: 8px; background: #fff; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-height: 170px; }
-    .day-card.empty { border: 1px dashed #cbd5e1; background: #f8fafc; min-height: 90px; }
-    .day-top { display: flex; justify-content: space-between; align-items: center; background: #e2e8f0; padding: 3px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
-    .slot-nodo select { background: var(--nodo); font-style: italic; font-weight: 700; width: 100%; }
-    .slot-g select { background: var(--guardia); width: 100%; margin-top: 2px; }
+    main { padding: 12px 14px; max-width: 1450px; margin: 0 auto; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+    .toolbar label { font-weight: 600; color: #334155; display: flex; align-items: center; gap: 4px; }
+    .alerts { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .alert { background: var(--err); color: var(--err-txt); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .ok-banner { background: var(--cob); color: var(--ok-txt); padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .cal-title { background: var(--navy); color: #fff; text-align: center; padding: 6px; font-weight: 700; font-size: 14px; border-radius: 6px; margin-bottom: 6px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: 5px; overflow-x: auto; }
+    .dow-hdr { background: var(--slate); color: #fff; text-align: center; padding: 5px; font-weight: 700; font-size: 11px; border-radius: 4px; }
+    .dow-hdr.wknd { background: #475569; }
+    .day-card { border: 1.5px solid #0f172a; border-radius: 6px; background: #fff; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-height: 132px; }
+    .day-card.empty { border: 1px dashed #cbd5e1; background: #f8fafc; min-height: 70px; }
+    .day-top { display: flex; justify-content: space-between; align-items: center; background: #e2e8f0; padding: 2px 5px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+    .slot-nodo select { background: var(--nodo); font-style: italic; font-weight: 700; width: 100%; font-size: 11px; padding: 3px; }
+    .slot-g select { background: var(--guardia); width: 100%; margin-top: 2px; font-size: 11px; padding: 3px; }
     select.conflict { background: var(--err) !important; color: var(--err-txt); border-color: #dc2626 !important; font-weight: 700; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { border: 1px solid var(--border); padding: 6px; text-align: center; }
-    th { background: var(--slate); color: #fff; }
     .grid-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #94a3b8; padding: 3px 4px; text-align: center; vertical-align: middle; }
+    th { background: var(--slate); color: #fff; font-weight: 700; }
+    th.sub { background: #e2e8f0; color: #1e293b; font-size: 10px; }
+    td.center-col { background: #f1f5f9; font-weight: 700; text-align: left; min-width: 110px; position: sticky; left: 0; z-index: 2; }
+    td.blk-hdr { background: var(--navy); color: #fff; font-weight: 700; text-align: left; padding: 4px 6px; }
+    td.nodo-cell { background: var(--nodo); }
+    td.guardia-cell { background: var(--guardia); }
+    td.cob-cell { background: var(--cob); }
+    td.otras-cell { background: var(--otras); }
+    td select { width: 100%; padding: 2px; font-size: 10px; border: 1px solid #cbd5e1; border-radius: 3px; }
     .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* ==============================================================
+       IMPRESIÓN A4 HORIZONTAL (APAISADA) CON MÁRGENES MÍNIMOS
+       ============================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 4mm;
+    }
     @media print {
-      header, .tabs, .no-print { display: none !important; }
-      body { background: #fff; }
-      .panel { border: none; padding: 0; }
-      .cal-grid { grid-template-columns: repeat(7, 1fr); gap: 4px; }
-      .day-card { min-height: 120px; page-break-inside: avoid; }
+      html, body {
+        width: 297mm;
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      header, .tabs, .toolbar, .alerts, .no-print {
+        display: none !important;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+      }
+      .panel {
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      .panel h2 {
+        display: none !important;
+      }
+      /* Guardias: 1 mes completo en 1 sola hoja A4 horizontal */
+      .cal-title {
+        font-size: 12px !important;
+        padding: 4px !important;
+        margin-bottom: 3px !important;
+        border-radius: 0 !important;
+      }
+      .cal-grid {
+        display: grid !important;
+        grid-template-columns: repeat(7, 1fr) !important;
+        gap: 3px !important;
+        overflow: visible !important;
+      }
+      .dow-hdr {
+        font-size: 10px !important;
+        padding: 3px !important;
+        border-radius: 0 !important;
+      }
+      .day-card {
+        min-height: 98px !important;
+        padding: 2px !important;
+        border: 1.5px solid #0f172a !important;
+        border-radius: 0 !important;
+        gap: 1px !important;
+        page-break-inside: avoid;
+      }
+      .day-card.empty {
+        min-height: 40px !important;
+        border: 0.5px dashed #cbd5e1 !important;
+      }
+      .day-top {
+        font-size: 9px !important;
+        padding: 1px 3px !important;
+      }
+      select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        border: 0.5px solid #cbd5e1 !important;
+        background-image: none !important;
+      }
+      .slot-nodo select, .slot-g select {
+        font-size: 8.5px !important;
+        padding: 1.5px 2px !important;
+        margin-top: 1px !important;
+        height: 15px !important;
+      }
+      /* Coberturas: semana activa (Lun-Vie o rango elegido) en 1 hoja A4 horizontal */
+      .grid-scroll {
+        overflow: visible !important;
+      }
+      table.cov-table {
+        width: 100% !important;
+        font-size: 8.5px !important;
+        table-layout: fixed !important;
+      }
+      table.cov-table th, table.cov-table td {
+        padding: 1.5px 2px !important;
+        border: 0.75px solid #475569 !important;
+      }
+      table.cov-table td.center-col {
+        position: static !important;
+        width: 95px !important;
+        font-size: 8px !important;
+      }
+      table.cov-table td select {
+        font-size: 8px !important;
+        padding: 1px !important;
+        height: 14px !important;
+        border: none !important;
+        background: transparent !important;
+      }
+      .hide-on-print {
+        display: none !important;
+      }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Guardias y Coberturas — Medicina General</h1>
+    <h1>Guardias y Coberturas — Medicina General (v2)</h1>
     <div class="controls">
       <select id="periodSelect"></select>
-      <button class="primary" onclick="window.print()">Imprimir Calendario</button>
+      <button class="primary" onclick="imprimirVista()">Imprimir A4 Horizontal</button>
       <button onclick="exportJSON()">Exportar Backup</button>
       <button onclick="document.getElementById('importFile').click()">Importar Backup</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
@@ -73,10 +191,10 @@
   </header>
 
   <div class="tabs">
-    <div class="tab active" data-view="calendario" onclick="setView('calendario')">Calendario Guardias (15-14)</div>
-    <div class="tab" data-view="coberturas" onclick="setView('coberturas')">Coberturas y Centros</div>
+    <div class="tab active" data-view="calendario" onclick="setView('calendario')">Guardias Medicina General (Mes)</div>
+    <div class="tab" data-view="coberturas" onclick="setView('coberturas')">Planilla de Coberturas (Semana Lun-Vie)</div>
     <div class="tab" data-view="licencias" onclick="setView('licencias')">Licencias y Ausencias</div>
-    <div class="tab" data-view="resumen" onclick="setView('resumen')">Resumen Anual</div>
+    <div class="tab" data-view="resumen" onclick="setView('resumen')">Control Inteligente y Resumen</div>
   </div>
 
   <main>
@@ -90,11 +208,14 @@
     const OTRAS = ["OTRAS", "LAR", "ART", "CERTIFICADO MÉDICO", "PROFILÁCTICA"];
     const PERIODOS = [{"id": "Dic-2026", "label": "Diciembre 2026 (15/12/2026 - 14/01/2027)", "start": "2026-12-15", "end": "2027-01-14"}, {"id": "Ene-2027", "label": "Enero 2027 (15/01/2027 - 14/02/2027)", "start": "2027-01-15", "end": "2027-02-14"}, {"id": "Feb-2027", "label": "Febrero 2027 (15/02/2027 - 14/03/2027)", "start": "2027-02-15", "end": "2027-03-14"}, {"id": "Mar-2027", "label": "Marzo 2027 (15/03/2027 - 14/04/2027)", "start": "2027-03-15", "end": "2027-04-14"}, {"id": "Abr-2027", "label": "Abril 2027 (15/04/2027 - 14/05/2027)", "start": "2027-04-15", "end": "2027-05-14"}, {"id": "May-2027", "label": "Mayo 2027 (15/05/2027 - 14/06/2027)", "start": "2027-05-15", "end": "2027-06-14"}, {"id": "Jun-2027", "label": "Junio 2027 (15/06/2027 - 14/07/2027)", "start": "2027-06-15", "end": "2027-07-14"}, {"id": "Jul-2027", "label": "Julio 2027 (15/07/2027 - 14/08/2027)", "start": "2027-07-15", "end": "2027-08-14"}, {"id": "Ago-2027", "label": "Agosto 2027 (15/08/2027 - 14/09/2027)", "start": "2027-08-15", "end": "2027-09-14"}, {"id": "Sep-2027", "label": "Septiembre 2027 (15/09/2027 - 14/10/2027)", "start": "2027-09-15", "end": "2027-10-14"}, {"id": "Oct-2027", "label": "Octubre 2027 (15/10/2027 - 14/11/2027)", "start": "2027-10-15", "end": "2027-11-14"}, {"id": "Nov-2027", "label": "Noviembre 2027 (15/11/2027 - 14/12/2027)", "start": "2027-11-15", "end": "2027-12-14"}, {"id": "Dic-2027", "label": "Diciembre 2027 (15/12/2027 - 14/01/2028)", "start": "2027-12-15", "end": "2028-01-14"}];
     const DIAS = ["LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO","DOMINGO"];
-    const STORAGE_KEY = "guardias_mg_2027_v1";
+    const STORAGE_KEY = "guardias_mg_2027_v2";
 
     let state = loadState();
     let currentView = "calendario";
     let currentPeriod = PERIODOS[0].id;
+    let covPrintMode = "week"; // 'week' (Lun-Vie vigente) o 'custom' (rango seleccionable)
+    let customStart = "";
+    let customEnd = "";
 
     function loadState() {
       try {
@@ -131,6 +252,36 @@
       return out;
     }
 
+    function getActiveWeekDates(p) {
+      const dates = getPeriodDates(p);
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const start = parseISO(p.start);
+      const end = parseISO(p.end);
+
+      // Si hoy está dentro del período, usar su semana Lun-Vie
+      if (today >= start && today <= end) {
+        const dow = (today.getDay() + 6) % 7; // Lunes = 0
+        const mon = new Date(today);
+        mon.setDate(today.getDate() - dow);
+        const fri = new Date(mon);
+        fri.setDate(mon.getDate() + 4);
+        const w = dates.filter(d => d >= mon && d <= fri);
+        if (w.length > 0) return w;
+      }
+      // Si no, usar la primera semana completa de Lunes a Viernes del período
+      for (let i = 0; i < dates.length; i++) {
+        if (dates[i].getDay() === 1) {
+          const mon = dates[i];
+          const fri = new Date(mon);
+          fri.setDate(mon.getDate() + 4);
+          const w = dates.filter(d => d >= mon && d <= fri);
+          if (w.length === 5) return w;
+        }
+      }
+      return dates.slice(0, 5);
+    }
+
     function isOnLicense(medico, isoDate) {
       if (!medico) return false;
       return state.licencias.some(l => l.medico === medico && l.desde && l.hasta && isoDate >= l.desde && isoDate <= l.hasta);
@@ -139,7 +290,6 @@
     function getGuardDay(isoDate) {
       return state.guardias[isoDate] || { nodo: "", g: ["","","",""] };
     }
-
     function getCovDay(isoDate) {
       return state.coberturas[isoDate] || { centros: {}, g: ["","","",""], cob: ["","","",""], otras: {} };
     }
@@ -181,6 +331,10 @@
       return `<option value=""></option>` + MEDICOS.map(m => `<option value="${m}" ${m===selected?"selected":""}>${m}</option>`).join("");
     }
 
+    function imprimirVista() {
+      window.print();
+    }
+
     function render() {
       const p = PERIODOS.find(x => x.id === currentPeriod);
       const alerts = computeAlerts(p);
@@ -195,15 +349,17 @@
       if (currentView === "calendario") renderCalendario(container, p);
       else if (currentView === "coberturas") renderCoberturas(container, p);
       else if (currentView === "licencias") renderLicencias(container);
-      else renderResumen(container);
+      else renderResumen(container, p);
     }
 
     function renderCalendario(container, p) {
       const dates = getPeriodDates(p);
       const first = dates[0];
       const offset = (first.getDay() + 6) % 7;
-      let html = `<div class="panel"><h2>Calendario Imprimible de Guardias — ${p.label}</h2><div class="cal-grid">`;
-      DIAS.forEach(d => html += `<div class="dow-hdr">${d}</div>`);
+      let html = `<div class="panel">
+        <div class="cal-title">GUARDIA MEDICINA GENERAL — ${p.label}</div>
+        <div class="cal-grid">`;
+      DIAS.forEach((d, idx) => html += `<div class="dow-hdr ${idx>=5?"wknd":""}">${d}</div>`);
       for (let i = 0; i < offset; i++) html += `<div class="day-card empty"></div>`;
       dates.forEach(dt => {
         const iso = fmtISO(dt);
@@ -242,33 +398,139 @@
     }
 
     function renderCoberturas(container, p) {
-      const dates = getPeriodDates(p);
-      let html = `<div class="panel"><h2>Coberturas y Centros de Salud — ${p.label}</h2><div class="grid-scroll"><table><thead><tr><th>Centro / Bloque</th>`;
-      dates.forEach(dt => html += `<th>${fmtShort(dt)}<br/>TM / TT</th>`);
-      html += `</tr></thead><tbody>`;
+      const allDates = getPeriodDates(p);
+      const activeWeek = getActiveWeekDates(p);
+      if (!customStart) customStart = fmtISO(activeWeek[0]);
+      if (!customEnd) customEnd = fmtISO(activeWeek[activeWeek.length - 1]);
+
+      let visibleDates = activeWeek;
+      if (covPrintMode === "custom") {
+        visibleDates = allDates.filter(d => {
+          const iso = fmtISO(d);
+          return iso >= customStart && iso <= customEnd;
+        });
+        if (visibleDates.length === 0) visibleDates = activeWeek;
+      }
+
+      let html = `<div class="panel">
+        <div class="toolbar no-print">
+          <label><input type="radio" name="covMode" value="week" ${covPrintMode==="week"?"checked":""} onchange="setCovMode('week')" /> Semana activa (Lun–Vie: ${fmtShort(activeWeek[0])} al ${fmtShort(activeWeek[activeWeek.length-1])})</label>
+          <label><input type="radio" name="covMode" value="custom" ${covPrintMode==="custom"?"checked":""} onchange="setCovMode('custom')" /> Rango personalizado:</label>
+          <input type="date" id="cStart" value="${customStart}" min="${p.start}" max="${p.end}" onchange="updateCustomRange()" />
+          <span>a</span>
+          <input type="date" id="cEnd" value="${customEnd}" min="${p.start}" max="${p.end}" onchange="updateCustomRange()" />
+        </div>
+        <div class="cal-title">PLANILLA DE COBERTURAS Y CENTROS — ${p.label} (${fmtShort(visibleDates[0])} al ${fmtShort(visibleDates[visibleDates.length-1])})</div>
+        <div class="grid-scroll">
+          <table class="cov-table">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:110px">CENTRO / BLOQUE</th>
+                ${visibleDates.map(dt => `<th colspan="2">${DIAS[(dt.getDay()+6)%7]} ${fmtShort(dt)}</th>`).join("")}
+              </tr>
+              <tr>
+                ${visibleDates.map(() => `<th class="sub">TM</th><th class="sub">TT</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="blk-hdr" colspan="${1 + visibleDates.length*2}">BLOQUE 1: CENTROS DE SALUD</td></tr>`;
+
       CENTROS.forEach(c => {
-        html += `<tr><td><strong>${c.name}</strong>${c.nodo?"<br/><small>Nodo 12h</small>":""}</td>`;
-        dates.forEach(dt => {
+        if (c.nodo) {
+          html += `<tr><td class="center-col">${c.name} <small>(Nodo)</small></td>`;
+          visibleDates.forEach(dt => {
+            const iso = fmtISO(dt);
+            const day = getCovDay(iso);
+            const entry = (day.centros && day.centros[c.name]) || { tm:"", tt:"", nodo:"" };
+            html += `<td class="nodo-cell" style="font-size:9px;font-weight:700">NODO</td>
+                     <td class="nodo-cell"><select onchange="setCentro('${iso}','${c.name}','nodo',this.value)">${medOptions(entry.nodo)}</select></td>`;
+          });
+          html += `</tr>`;
+        }
+        html += `<tr><td class="center-col">${c.name}</td>`;
+        visibleDates.forEach(dt => {
           const iso = fmtISO(dt);
           const day = getCovDay(iso);
           const entry = (day.centros && day.centros[c.name]) || { tm:"", tt:"", nodo:"" };
-          html += `<td>
-            ${c.nodo ? `<select style="background:#fef08a;margin-bottom:2px" onchange="setCentro('${iso}','${c.name}','nodo',this.value)">${medOptions(entry.nodo)}</select>` : ""}
-            <select onchange="setCentro('${iso}','${c.name}','tm',this.value)">${medOptions(entry.tm)}</select>
-            <select onchange="setCentro('${iso}','${c.name}','tt',this.value)">${medOptions(entry.tt)}</select>
-          </td>`;
+          html += `<td><select onchange="setCentro('${iso}','${c.name}','tm',this.value)">${medOptions(entry.tm)}</select></td>
+                   <td><select onchange="setCentro('${iso}','${c.name}','tt',this.value)">${medOptions(entry.tt)}</select></td>`;
         });
         html += `</tr>`;
       });
+
+      html += `<tr><td class="blk-hdr" colspan="${1 + visibleDates.length*2}">BLOQUE 2: GUARDIAS (24 hs) — VINCULADO</td></tr>`;
+      for (let slot = 0; slot < 4; slot++) {
+        html += `<tr><td class="center-col">Guardia ${slot+1}</td>`;
+        visibleDates.forEach(dt => {
+          const iso = fmtISO(dt);
+          const gDay = getGuardDay(iso);
+          const val = (gDay.g && gDay.g[slot]) || "";
+          html += `<td class="guardia-cell" colspan="2">${val || "&nbsp;"}</td>`;
+        });
+        html += `</tr>`;
+      }
+
+      html += `<tr><td class="blk-hdr" colspan="${1 + visibleDates.length*2}">BLOQUE 3: COBERTURA MÉDICA</td></tr>`;
+      for (let slot = 0; slot < 4; slot++) {
+        html += `<tr><td class="center-col">Cobertura ${slot+1}</td>`;
+        visibleDates.forEach(dt => {
+          const iso = fmtISO(dt);
+          const day = getCovDay(iso);
+          const val = (day.cob && day.cob[slot]) || "";
+          html += `<td class="cob-cell" colspan="2"><select onchange="setCobSlot('${iso}',${slot},this.value)">${medOptions(val)}</select></td>`;
+        });
+        html += `</tr>`;
+      }
+
+      html += `<tr><td class="blk-hdr" colspan="${1 + visibleDates.length*2}">BLOQUE 4: OTRAS ACTIVIDADES</td></tr>`;
+      OTRAS.forEach(item => {
+        html += `<tr><td class="center-col">${item}</td>`;
+        visibleDates.forEach(dt => {
+          const iso = fmtISO(dt);
+          const day = getCovDay(iso);
+          const oEntry = (day.otras && day.otras[item]) || { tm:"", tt:"" };
+          html += `<td class="otras-cell"><select onchange="setOtras('${iso}','${item}','tm',this.value)">${medOptions(oEntry.tm)}</select></td>
+                   <td class="otras-cell"><select onchange="setOtras('${iso}','${item}','tt',this.value)">${medOptions(oEntry.tt)}</select></td>`;
+        });
+        html += `</tr>`;
+      });
+
       html += `</tbody></table></div></div>`;
       container.innerHTML = html;
     }
 
+    function setCovMode(mode) {
+      covPrintMode = mode;
+      render();
+    }
+    function updateCustomRange() {
+      customStart = document.getElementById("cStart").value;
+      customEnd = document.getElementById("cEnd").value;
+      covPrintMode = "custom";
+      render();
+    }
     function setCentro(iso, centro, campo, val) {
       const day = getCovDay(iso);
       day.centros = day.centros || {};
       day.centros[centro] = day.centros[centro] || { tm:"", tt:"", nodo:"" };
       day.centros[centro][campo] = val;
+      state.coberturas[iso] = day;
+      saveState();
+      render();
+    }
+    function setCobSlot(iso, slot, val) {
+      const day = getCovDay(iso);
+      day.cob = day.cob || ["","","",""];
+      day.cob[slot] = val;
+      state.coberturas[iso] = day;
+      saveState();
+      render();
+    }
+    function setOtras(iso, item, campo, val) {
+      const day = getCovDay(iso);
+      day.otras = day.otras || {};
+      day.otras[item] = day.otras[item] || { tm:"", tt:"" };
+      day.otras[item][campo] = val;
       state.coberturas[iso] = day;
       saveState();
       render();
@@ -315,14 +577,15 @@
       render();
     }
 
-    function renderResumen(container) {
+    function renderResumen(container, p) {
       const counts = {};
       MEDICOS.forEach(m => counts[m] = { g:0, n:0 });
       Object.values(state.guardias).forEach(d => {
         if (d.nodo && counts[d.nodo]) counts[d.nodo].n++;
         (d.g || []).forEach(m => { if (m && counts[m]) counts[m].g++; });
       });
-      let html = `<div class="panel"><h2>Resumen Acumulado de Guardias y Nodos</h2><table><thead><tr><th>Médico</th><th>Guardias 24h</th><th>Nodos 12h</th><th>Total</th></tr></thead><tbody>`;
+      let html = `<div class="panel"><h2>Control Inteligente y Resumen Acumulado (Excluido al imprimir Coberturas)</h2>
+        <table><thead><tr><th>Médico</th><th>Guardias 24h</th><th>Nodos 12h</th><th>Total</th></tr></thead><tbody>`;
       MEDICOS.forEach(m => {
         const c = counts[m];
         html += `<tr><td style="text-align:left"><strong>${m}</strong></td><td>${c.g}</td><td>${c.n}</td><td><strong>${c.g+c.n}</strong></td></tr>`;
@@ -369,7 +632,12 @@
       opt.textContent = p.label;
       pSel.appendChild(opt);
     });
-    pSel.onchange = () => { currentPeriod = pSel.value; render(); };
+    pSel.onchange = () => {
+      currentPeriod = pSel.value;
+      customStart = "";
+      customEnd = "";
+      render();
+    };
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
