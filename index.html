@@ -56,7 +56,23 @@
     th, td { border: 1px solid #94a3b8; padding: 3px 4px; text-align: center; vertical-align: middle; }
     th { background: var(--slate); color: #fff; font-weight: 700; }
     th.sub { background: #e2e8f0; color: #1e293b; font-size: 10px; }
-    td.center-col { background: #f1f5f9; font-weight: 700; text-align: left; min-width: 110px; position: sticky; left: 0; z-index: 2; }
+    th.sticky-col, td.center-col {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      min-width: 125px;
+      width: 125px;
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      box-shadow: 2px 0 4px rgba(15,23,42,0.12);
+    }
+    thead th.sticky-col {
+      background: var(--slate);
+      color: #fff;
+      z-index: 8;
+    }
     td.blk-hdr { background: var(--navy); color: #fff; font-weight: 700; text-align: left; padding: 4px 6px; }
     td.nodo-cell { background: var(--nodo); }
     td.guardia-cell { background: var(--guardia); }
@@ -159,10 +175,13 @@
         padding: 1.5px 2px !important;
         border: 0.75px solid #475569 !important;
       }
+      table.cov-table th.sticky-col,
       table.cov-table td.center-col {
         position: static !important;
-        width: 95px !important;
+        width: 108px !important;
+        min-width: 108px !important;
         font-size: 8px !important;
+        box-shadow: none !important;
       }
       table.cov-table td select {
         font-size: 8px !important;
@@ -179,7 +198,7 @@
 </head>
 <body>
   <header>
-    <h1>Guardias y Coberturas — Medicina General (v2)</h1>
+    <h1>Guardias y Coberturas — Medicina General (v3)</h1>
     <div class="controls">
       <select id="periodSelect"></select>
       <button class="primary" onclick="imprimirVista()">Imprimir A4 Horizontal</button>
@@ -208,7 +227,7 @@
     const OTRAS = ["OTRAS", "LAR", "ART", "CERTIFICADO MÉDICO", "PROFILÁCTICA"];
     const PERIODOS = [{"id": "Dic-2026", "label": "Diciembre 2026 (15/12/2026 - 14/01/2027)", "start": "2026-12-15", "end": "2027-01-14"}, {"id": "Ene-2027", "label": "Enero 2027 (15/01/2027 - 14/02/2027)", "start": "2027-01-15", "end": "2027-02-14"}, {"id": "Feb-2027", "label": "Febrero 2027 (15/02/2027 - 14/03/2027)", "start": "2027-02-15", "end": "2027-03-14"}, {"id": "Mar-2027", "label": "Marzo 2027 (15/03/2027 - 14/04/2027)", "start": "2027-03-15", "end": "2027-04-14"}, {"id": "Abr-2027", "label": "Abril 2027 (15/04/2027 - 14/05/2027)", "start": "2027-04-15", "end": "2027-05-14"}, {"id": "May-2027", "label": "Mayo 2027 (15/05/2027 - 14/06/2027)", "start": "2027-05-15", "end": "2027-06-14"}, {"id": "Jun-2027", "label": "Junio 2027 (15/06/2027 - 14/07/2027)", "start": "2027-06-15", "end": "2027-07-14"}, {"id": "Jul-2027", "label": "Julio 2027 (15/07/2027 - 14/08/2027)", "start": "2027-07-15", "end": "2027-08-14"}, {"id": "Ago-2027", "label": "Agosto 2027 (15/08/2027 - 14/09/2027)", "start": "2027-08-15", "end": "2027-09-14"}, {"id": "Sep-2027", "label": "Septiembre 2027 (15/09/2027 - 14/10/2027)", "start": "2027-09-15", "end": "2027-10-14"}, {"id": "Oct-2027", "label": "Octubre 2027 (15/10/2027 - 14/11/2027)", "start": "2027-10-15", "end": "2027-11-14"}, {"id": "Nov-2027", "label": "Noviembre 2027 (15/11/2027 - 14/12/2027)", "start": "2027-11-15", "end": "2027-12-14"}, {"id": "Dic-2027", "label": "Diciembre 2027 (15/12/2027 - 14/01/2028)", "start": "2027-12-15", "end": "2028-01-14"}];
     const DIAS = ["LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO","DOMINGO"];
-    const STORAGE_KEY = "guardias_mg_2027_v2";
+    const STORAGE_KEY = "guardias_mg_2027_v3";
 
     let state = loadState();
     let currentView = "calendario";
@@ -331,7 +350,32 @@
       return `<option value=""></option>` + MEDICOS.map(m => `<option value="${m}" ${m===selected?"selected":""}>${m}</option>`).join("");
     }
 
+    let isPrintingCov5 = false;
     function imprimirVista() {
+      if (currentView === "coberturas") {
+        const p = PERIODOS.find(x => x.id === currentPeriod);
+        const allDates = getPeriodDates(p);
+        const activeWeek = getActiveWeekDates(p);
+        const startIso = (covPrintMode === "custom" && customStart) ? customStart : fmtISO(activeWeek[0]);
+        const fiveDays = getFiveDaysFrom(allDates, startIso);
+        const prevMode = covPrintMode;
+        const prevStart = customStart;
+        const prevEnd = customEnd;
+        covPrintMode = "custom";
+        customStart = fmtISO(fiveDays[0]);
+        customEnd = fmtISO(fiveDays[fiveDays.length - 1]);
+        isPrintingCov5 = true;
+        render();
+        window.print();
+        setTimeout(() => {
+          covPrintMode = prevMode;
+          customStart = prevStart;
+          customEnd = prevEnd;
+          isPrintingCov5 = false;
+          render();
+        }, 300);
+        return;
+      }
       window.print();
     }
 
@@ -397,24 +441,32 @@
       render();
     }
 
+    function getFiveDaysFrom(allDates, startIso) {
+      const idx = allDates.findIndex(d => fmtISO(d) >= startIso);
+      if (idx === -1) return allDates.slice(0, 5);
+      return allDates.slice(idx, idx + 5);
+    }
+
     function renderCoberturas(container, p) {
       const allDates = getPeriodDates(p);
       const activeWeek = getActiveWeekDates(p);
-      if (!customStart) customStart = fmtISO(activeWeek[0]);
-      if (!customEnd) customEnd = fmtISO(activeWeek[activeWeek.length - 1]);
+      const baseMonIso = fmtISO(activeWeek[0]);
+      const fiveDayDefault = getFiveDaysFrom(allDates, baseMonIso);
+      if (!customStart) customStart = fmtISO(fiveDayDefault[0]);
+      if (!customEnd) customEnd = fmtISO(fiveDayDefault[fiveDayDefault.length - 1]);
 
-      let visibleDates = activeWeek;
+      let visibleDates = fiveDayDefault;
       if (covPrintMode === "custom") {
         visibleDates = allDates.filter(d => {
           const iso = fmtISO(d);
           return iso >= customStart && iso <= customEnd;
         });
-        if (visibleDates.length === 0) visibleDates = activeWeek;
+        if (visibleDates.length === 0) visibleDates = fiveDayDefault;
       }
 
       let html = `<div class="panel">
         <div class="toolbar no-print">
-          <label><input type="radio" name="covMode" value="week" ${covPrintMode==="week"?"checked":""} onchange="setCovMode('week')" /> Semana activa (Lun–Vie: ${fmtShort(activeWeek[0])} al ${fmtShort(activeWeek[activeWeek.length-1])})</label>
+          <label><input type="radio" name="covMode" value="week" ${covPrintMode==="week"?"checked":""} onchange="setCovMode('week')" /> Semana activa (5 días: ${fmtShort(fiveDayDefault[0])} al ${fmtShort(fiveDayDefault[fiveDayDefault.length-1])})</label>
           <label><input type="radio" name="covMode" value="custom" ${covPrintMode==="custom"?"checked":""} onchange="setCovMode('custom')" /> Rango personalizado:</label>
           <input type="date" id="cStart" value="${customStart}" min="${p.start}" max="${p.end}" onchange="updateCustomRange()" />
           <span>a</span>
@@ -425,7 +477,7 @@
           <table class="cov-table">
             <thead>
               <tr>
-                <th rowspan="2" style="width:110px">CENTRO / BLOQUE</th>
+                <th rowspan="2" class="sticky-col">CENTRO / BLOQUE</th>
                 ${visibleDates.map(dt => `<th colspan="2">${DIAS[(dt.getDay()+6)%7]} ${fmtShort(dt)}</th>`).join("")}
               </tr>
               <tr>
