@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guardias y Coberturas Médicas (15 al 14)</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <style>
+    :root {
+      --navy: #1e3a5f;
+      --slate: #334155;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --nodo: #fef08a;
+      --guardia: #dbeafe;
+      --cob: #dcfce7;
+      --err: #fecaca;
+      --err-txt: #991b1b;
+      --ok-txt: #166534;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: #0f172a; }
+    header { background: var(--navy); color: #fff; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+    header h1 { margin: 0; font-size: 16px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, button { padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 13px; }
+    button { background: #fff; color: var(--navy); font-weight: 600; cursor: pointer; }
+    button.primary { background: #fef08a; color: #0f172a; border-color: #eab308; }
+    button.danger { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+    .tabs { display: flex; gap: 6px; padding: 10px 16px; background: #e2e8f0; overflow-x: auto; }
+    .tab { padding: 8px 14px; border-radius: 8px; background: #fff; border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    main { padding: 14px 16px; max-width: 1400px; margin: 0 auto; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    .alerts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .alert { background: var(--err); color: var(--err-txt); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+    .ok-banner { background: var(--cob); color: var(--ok-txt); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 8px; overflow-x: auto; }
+    .dow-hdr { background: var(--slate); color: #fff; text-align: center; padding: 8px; font-weight: 700; font-size: 12px; border-radius: 6px; }
+    .day-card { border: 2px solid #0f172a; border-radius: 8px; background: #fff; padding: 6px; display: flex; flex-direction: column; gap: 4px; min-height: 170px; }
+    .day-card.empty { border: 1px dashed #cbd5e1; background: #f8fafc; min-height: 90px; }
+    .day-top { display: flex; justify-content: space-between; align-items: center; background: #e2e8f0; padding: 3px 6px; border-radius: 4px; font-size: 12px; font-weight: 700; }
+    .slot-nodo select { background: var(--nodo); font-style: italic; font-weight: 700; width: 100%; }
+    .slot-g select { background: var(--guardia); width: 100%; margin-top: 2px; }
+    select.conflict { background: var(--err) !important; color: var(--err-txt); border-color: #dc2626 !important; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 6px; text-align: center; }
+    th { background: var(--slate); color: #fff; }
+    .grid-scroll { overflow-x: auto; }
+    .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    @media print {
+      header, .tabs, .no-print { display: none !important; }
+      body { background: #fff; }
+      .panel { border: none; padding: 0; }
+      .cal-grid { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+      .day-card { min-height: 120px; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Guardias y Coberturas — Medicina General</h1>
+    <div class="controls">
+      <select id="periodSelect"></select>
+      <button class="primary" onclick="window.print()">Imprimir Calendario</button>
+      <button onclick="exportJSON()">Exportar Backup</button>
+      <button onclick="document.getElementById('importFile').click()">Importar Backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+      <button class="danger" onclick="resetDemo()">Limpiar Datos</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-view="calendario" onclick="setView('calendario')">Calendario Guardias (15-14)</div>
+    <div class="tab" data-view="coberturas" onclick="setView('coberturas')">Coberturas y Centros</div>
+    <div class="tab" data-view="licencias" onclick="setView('licencias')">Licencias y Ausencias</div>
+    <div class="tab" data-view="resumen" onclick="setView('resumen')">Resumen Anual</div>
+  </div>
+
+  <main>
+    <div id="alertsBox" class="alerts"></div>
+    <div id="viewContainer"></div>
+  </main>
+
+  <script>
+    const MEDICOS = ["ABUD", "AVIT", "BARALLE", "BARRUFALDI", "BISIO", "CERNETTI", "CORREA", "DALMASSO", "FRIAS", "IBARROLA", "INVERNIZZI", "LEADEN", "MAURICIO", "MARINI", "MARRONE", "MUÑOZ", "NARDINI", "OCAMPO", "POLIZZI", "PRIETO", "SANTILLAN", "SEQUEIRA", "SPERANZA", "VIVAS"];
+    const CENTROS = [{"name": "HOSPITAL", "nodo": false}, {"name": "SARMIENTO 1", "nodo": false}, {"name": "SARMIENTO 2", "nodo": true}, {"name": "CIC", "nodo": false}, {"name": "NVA ESPAÑA", "nodo": false}, {"name": "11 DE OCTUBRE", "nodo": false}, {"name": "VAN", "nodo": true}, {"name": "VAS", "nodo": true}, {"name": "COSTA DE REYES", "nodo": true}, {"name": "VILLA OBRERA", "nodo": false}];
+    const OTRAS = ["OTRAS", "LAR", "ART", "CERTIFICADO MÉDICO", "PROFILÁCTICA"];
+    const PERIODOS = [{"id": "Dic-2026", "label": "Diciembre 2026 (15/12/2026 - 14/01/2027)", "start": "2026-12-15", "end": "2027-01-14"}, {"id": "Ene-2027", "label": "Enero 2027 (15/01/2027 - 14/02/2027)", "start": "2027-01-15", "end": "2027-02-14"}, {"id": "Feb-2027", "label": "Febrero 2027 (15/02/2027 - 14/03/2027)", "start": "2027-02-15", "end": "2027-03-14"}, {"id": "Mar-2027", "label": "Marzo 2027 (15/03/2027 - 14/04/2027)", "start": "2027-03-15", "end": "2027-04-14"}, {"id": "Abr-2027", "label": "Abril 2027 (15/04/2027 - 14/05/2027)", "start": "2027-04-15", "end": "2027-05-14"}, {"id": "May-2027", "label": "Mayo 2027 (15/05/2027 - 14/06/2027)", "start": "2027-05-15", "end": "2027-06-14"}, {"id": "Jun-2027", "label": "Junio 2027 (15/06/2027 - 14/07/2027)", "start": "2027-06-15", "end": "2027-07-14"}, {"id": "Jul-2027", "label": "Julio 2027 (15/07/2027 - 14/08/2027)", "start": "2027-07-15", "end": "2027-08-14"}, {"id": "Ago-2027", "label": "Agosto 2027 (15/08/2027 - 14/09/2027)", "start": "2027-08-15", "end": "2027-09-14"}, {"id": "Sep-2027", "label": "Septiembre 2027 (15/09/2027 - 14/10/2027)", "start": "2027-09-15", "end": "2027-10-14"}, {"id": "Oct-2027", "label": "Octubre 2027 (15/10/2027 - 14/11/2027)", "start": "2027-10-15", "end": "2027-11-14"}, {"id": "Nov-2027", "label": "Noviembre 2027 (15/11/2027 - 14/12/2027)", "start": "2027-11-15", "end": "2027-12-14"}, {"id": "Dic-2027", "label": "Diciembre 2027 (15/12/2027 - 14/01/2028)", "start": "2027-12-15", "end": "2028-01-14"}];
+    const DIAS = ["LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO","DOMINGO"];
+    const STORAGE_KEY = "guardias_mg_2027_v1";
+
+    let state = loadState();
+    let currentView = "calendario";
+    let currentPeriod = PERIODOS[0].id;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { guardias: {}, coberturas: {}, licencias: [] };
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function parseISO(str) {
+      const [y,m,d] = str.split("-").map(Number);
+      return new Date(y, m-1, d);
+    }
+    function fmtISO(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth()+1).padStart(2,"0");
+      const d = String(dt.getDate()).padStart(2,"0");
+      return `${y}-${m}-${d}`;
+    }
+    function fmtShort(dt) {
+      return `${String(dt.getDate()).padStart(2,"0")}/${String(dt.getMonth()+1).padStart(2,"0")}/${dt.getFullYear()}`;
+    }
+    function getPeriodDates(p) {
+      const out = [];
+      let cur = parseISO(p.start);
+      const end = parseISO(p.end);
+      while (cur <= end) {
+        out.push(new Date(cur));
+        cur.setDate(cur.getDate()+1);
+      }
+      return out;
+    }
+
+    function isOnLicense(medico, isoDate) {
+      if (!medico) return false;
+      return state.licencias.some(l => l.medico === medico && l.desde && l.hasta && isoDate >= l.desde && isoDate <= l.hasta);
+    }
+
+    function getGuardDay(isoDate) {
+      return state.guardias[isoDate] || { nodo: "", g: ["","","",""] };
+    }
+
+    function getCovDay(isoDate) {
+      return state.coberturas[isoDate] || { centros: {}, g: ["","","",""], cob: ["","","",""], otras: {} };
+    }
+
+    function computeAlerts(p) {
+      const dates = getPeriodDates(p);
+      const alerts = [];
+      for (let i = 0; i < dates.length; i++) {
+        const dt = dates[i];
+        const iso = fmtISO(dt);
+        const gDay = getGuardDay(iso);
+        const cDay = getCovDay(iso);
+
+        const gNames = [gDay.nodo, ...(gDay.g || [])].filter(Boolean);
+        const seenG = new Set();
+        gNames.forEach(m => {
+          if (seenG.has(m)) alerts.push(`${fmtShort(dt)}: ${m} repetido en Guardia/Nodo.`);
+          seenG.add(m);
+          if (isOnLicense(m, iso)) alerts.push(`${fmtShort(dt)}: ${m} asignado en Guardia/Nodo durante licencia.`);
+        });
+
+        if (i > 0) {
+          const prevDt = dates[i-1];
+          if (prevDt.getDay() !== 6) {
+            const prevIso = fmtISO(prevDt);
+            const prevG = getGuardDay(prevIso);
+            const prevSet = new Set([...(prevG.g || [])].filter(Boolean));
+            const todayAll = new Set([...gNames, ...(cDay.g || []), ...(cDay.cob || [])].filter(Boolean));
+            todayAll.forEach(m => {
+              if (prevSet.has(m)) alerts.push(`${fmtShort(dt)}: ${m} incumple descanso posguardia (guardia el ${fmtShort(prevDt)}).`);
+            });
+          }
+        }
+      }
+      return alerts;
+    }
+
+    function medOptions(selected) {
+      return `<option value=""></option>` + MEDICOS.map(m => `<option value="${m}" ${m===selected?"selected":""}>${m}</option>`).join("");
+    }
+
+    function render() {
+      const p = PERIODOS.find(x => x.id === currentPeriod);
+      const alerts = computeAlerts(p);
+      const alertsBox = document.getElementById("alertsBox");
+      if (alerts.length === 0) {
+        alertsBox.innerHTML = `<div class="ok-banner">Sin conflictos detectados en ${p.label} (licencias, duplicados y posguardias OK).</div>`;
+      } else {
+        alertsBox.innerHTML = alerts.slice(0, 12).map(a => `<div class="alert">⚠ ${a}</div>`).join("");
+      }
+
+      const container = document.getElementById("viewContainer");
+      if (currentView === "calendario") renderCalendario(container, p);
+      else if (currentView === "coberturas") renderCoberturas(container, p);
+      else if (currentView === "licencias") renderLicencias(container);
+      else renderResumen(container);
+    }
+
+    function renderCalendario(container, p) {
+      const dates = getPeriodDates(p);
+      const first = dates[0];
+      const offset = (first.getDay() + 6) % 7;
+      let html = `<div class="panel"><h2>Calendario Imprimible de Guardias — ${p.label}</h2><div class="cal-grid">`;
+      DIAS.forEach(d => html += `<div class="dow-hdr">${d}</div>`);
+      for (let i = 0; i < offset; i++) html += `<div class="day-card empty"></div>`;
+      dates.forEach(dt => {
+        const iso = fmtISO(dt);
+        const gDay = getGuardDay(iso);
+        const nodoLic = isOnLicense(gDay.nodo, iso);
+        html += `<div class="day-card">
+          <div class="day-top"><span>${DIAS[(dt.getDay()+6)%7].slice(0,3)}</span><span>${fmtShort(dt)}</span></div>
+          <div class="slot-nodo"><select class="${nodoLic?"conflict":""}" onchange="setGuardNodo('${iso}', this.value)">${medOptions(gDay.nodo)}</select></div>
+          <div class="slot-g">
+            ${[0,1,2,3].map(idx => {
+              const val = (gDay.g && gDay.g[idx]) || "";
+              const lic = isOnLicense(val, iso);
+              return `<select class="${lic?"conflict":""}" onchange="setGuardSlot('${iso}', ${idx}, this.value)">${medOptions(val)}</select>`;
+            }).join("")}
+          </div>
+        </div>`;
+      });
+      html += `</div></div>`;
+      container.innerHTML = html;
+    }
+
+    function setGuardNodo(iso, val) {
+      const d = getGuardDay(iso);
+      d.nodo = val;
+      state.guardias[iso] = d;
+      saveState();
+      render();
+    }
+    function setGuardSlot(iso, idx, val) {
+      const d = getGuardDay(iso);
+      d.g = d.g || ["","","",""];
+      d.g[idx] = val;
+      state.guardias[iso] = d;
+      saveState();
+      render();
+    }
+
+    function renderCoberturas(container, p) {
+      const dates = getPeriodDates(p);
+      let html = `<div class="panel"><h2>Coberturas y Centros de Salud — ${p.label}</h2><div class="grid-scroll"><table><thead><tr><th>Centro / Bloque</th>`;
+      dates.forEach(dt => html += `<th>${fmtShort(dt)}<br/>TM / TT</th>`);
+      html += `</tr></thead><tbody>`;
+      CENTROS.forEach(c => {
+        html += `<tr><td><strong>${c.name}</strong>${c.nodo?"<br/><small>Nodo 12h</small>":""}</td>`;
+        dates.forEach(dt => {
+          const iso = fmtISO(dt);
+          const day = getCovDay(iso);
+          const entry = (day.centros && day.centros[c.name]) || { tm:"", tt:"", nodo:"" };
+          html += `<td>
+            ${c.nodo ? `<select style="background:#fef08a;margin-bottom:2px" onchange="setCentro('${iso}','${c.name}','nodo',this.value)">${medOptions(entry.nodo)}</select>` : ""}
+            <select onchange="setCentro('${iso}','${c.name}','tm',this.value)">${medOptions(entry.tm)}</select>
+            <select onchange="setCentro('${iso}','${c.name}','tt',this.value)">${medOptions(entry.tt)}</select>
+          </td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</tbody></table></div></div>`;
+      container.innerHTML = html;
+    }
+
+    function setCentro(iso, centro, campo, val) {
+      const day = getCovDay(iso);
+      day.centros = day.centros || {};
+      day.centros[centro] = day.centros[centro] || { tm:"", tt:"", nodo:"" };
+      day.centros[centro][campo] = val;
+      state.coberturas[iso] = day;
+      saveState();
+      render();
+    }
+
+    function renderLicencias(container) {
+      let html = `<div class="panel"><h2>Base de Datos de Licencias, Permisos e Inasistencias</h2>
+        <div class="row-flex" style="margin-bottom:12px">
+          <select id="licMed">${medOptions("")}</select>
+          <select id="licMotivo">
+            <option>Licencia Anual (LAR)</option>
+            <option>Licencia Médica / Enfermedad</option>
+            <option>Permiso Personal / Gremial</option>
+            <option>Capacitación / Congreso</option>
+            <option>ART</option>
+            <option>Franco Compensatorio</option>
+            <option>Otra Inasistencia</option>
+          </select>
+          <input type="date" id="licDesde" />
+          <input type="date" id="licHasta" />
+          <button class="primary" onclick="addLicencia()">Agregar Licencia</button>
+        </div>
+        <table><thead><tr><th>Médico</th><th>Motivo</th><th>Desde</th><th>Hasta</th><th>Acción</th></tr></thead><tbody>`;
+      state.licencias.forEach((l, i) => {
+        html += `<tr><td>${l.medico}</td><td>${l.motivo}</td><td>${l.desde}</td><td>${l.hasta}</td><td><button class="danger" onclick="delLicencia(${i})">Eliminar</button></td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+      container.innerHTML = html;
+    }
+
+    function addLicencia() {
+      const medico = document.getElementById("licMed").value;
+      const motivo = document.getElementById("licMotivo").value;
+      const desde = document.getElementById("licDesde").value;
+      const hasta = document.getElementById("licHasta").value;
+      if (!medico || !desde || !hasta) return alert("Complete médico, fecha inicio y fecha fin.");
+      state.licencias.push({ medico, motivo, desde, hasta });
+      saveState();
+      render();
+    }
+    function delLicencia(i) {
+      state.licencias.splice(i, 1);
+      saveState();
+      render();
+    }
+
+    function renderResumen(container) {
+      const counts = {};
+      MEDICOS.forEach(m => counts[m] = { g:0, n:0 });
+      Object.values(state.guardias).forEach(d => {
+        if (d.nodo && counts[d.nodo]) counts[d.nodo].n++;
+        (d.g || []).forEach(m => { if (m && counts[m]) counts[m].g++; });
+      });
+      let html = `<div class="panel"><h2>Resumen Acumulado de Guardias y Nodos</h2><table><thead><tr><th>Médico</th><th>Guardias 24h</th><th>Nodos 12h</th><th>Total</th></tr></thead><tbody>`;
+      MEDICOS.forEach(m => {
+        const c = counts[m];
+        html += `<tr><td style="text-align:left"><strong>${m}</strong></td><td>${c.g}</td><td>${c.n}</td><td><strong>${c.g+c.n}</strong></td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+      container.innerHTML = html;
+    }
+
+    function setView(v) {
+      currentView = v;
+      document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.view === v));
+      render();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "guardias_coberturas_backup.json";
+      a.click();
+    }
+    function importJSON(ev) {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        state = JSON.parse(r.result);
+        saveState();
+        render();
+      };
+      r.readAsText(f);
+    }
+    function resetDemo() {
+      if (!confirm("¿Borrar todos los datos guardados en el dispositivo?")) return;
+      state = { guardias: {}, coberturas: {}, licencias: [] };
+      saveState();
+      render();
+    }
+
+    const pSel = document.getElementById("periodSelect");
+    PERIODOS.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.label;
+      pSel.appendChild(opt);
+    });
+    pSel.onchange = () => { currentPeriod = pSel.value; render(); };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
