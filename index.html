@@ -80,6 +80,20 @@
     td.otras-cell { background: var(--otras); }
     td select { width: 100%; padding: 2px; font-size: 10px; border: 1px solid #cbd5e1; border-radius: 3px; }
     .row-flex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .role-badge { padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+    .role-badge.editor { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .role-badge.viewer { background: #e2e8f0; color: #1e293b; border: 1px solid #94a3b8; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; z-index: 60; padding: 14px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: #fff; color: #0f172a; border-radius: 12px; padding: 16px; width: 100%; max-width: 440px; box-shadow: 0 20px 45px rgba(0,0,0,0.35); }
+    .modal-card h3 { margin: 0 0 8px 0; font-size: 16px; color: var(--navy); }
+    .modal-card p { margin: 0 0 12px 0; font-size: 12px; color: #475569; }
+    .field-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field-row label { font-size: 12px; font-weight: 600; color: #334155; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .readonly-lock select:disabled, .readonly-lock button:disabled { opacity: 0.75; cursor: not-allowed; }
+    .pin-cfg-grid { display: grid; grid-template-columns: 1fr 110px; gap: 6px; align-items: center; margin-bottom: 8px; }
+
 
     /* ==============================================================
        IMPRESIÓN A4 HORIZONTAL (APAISADA) CON MÁRGENES MÍNIMOS
@@ -97,7 +111,7 @@
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
-      header, .tabs, .toolbar, .alerts, .no-print {
+      header, .tabs, .toolbar, .alerts, .no-print, .modal-backdrop {
         display: none !important;
       }
       main {
@@ -198,14 +212,18 @@
 </head>
 <body>
   <header>
-    <h1>Guardias y Coberturas — Medicina General (v3)</h1>
+    <h1>Guardias y Coberturas — Medicina General (v4)</h1>
     <div class="controls">
       <select id="periodSelect"></select>
       <button class="primary" onclick="imprimirVista()">Imprimir A4 Horizontal</button>
       <button onclick="exportJSON()">Exportar Backup</button>
       <button onclick="document.getElementById('importFile').click()">Importar Backup</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
-      <button class="danger" onclick="resetDemo()">Limpiar Datos</button>
+      <span id="roleBadge" class="role-badge viewer">Solo lectura</span>
+      <button id="btnAuth" onclick="openAuthModal()">Iniciar edición (PIN)</button>
+      <button id="btnLock" style="display:none" onclick="lockToViewer()">Bloquear</button>
+      <button id="btnCfgPins" style="display:none" onclick="openPinConfigModal()">PINs Editores</button>
+      <button id="btnReset" class="danger" onclick="resetDemo()">Limpiar Datos</button>
     </div>
   </header>
 
@@ -221,13 +239,214 @@
     <div id="viewContainer"></div>
   </main>
 
+
+  <!-- Modal Login Editores (PIN) -->
+  <div id="authModal" class="modal-backdrop no-print">
+    <div class="modal-card">
+      <h3>Acceso de Edición (3 Perfiles Autorizados)</h3>
+      <p>Seleccioná uno de los 3 perfiles habilitados para editar e ingresá su PIN. El resto de usuarios permanece en <strong>Solo lectura</strong>.</p>
+      <div class="field-row">
+        <label for="authProfile">Perfil de editor</label>
+        <select id="authProfile"></select>
+      </div>
+      <div class="field-row">
+        <label for="authPin">PIN (4 a 8 dígitos)</label>
+        <input type="password" id="authPin" inputmode="numeric" autocomplete="off" placeholder="Ej: 1234" onkeydown="if(event.key==='Enter')submitAuth()" />
+      </div>
+      <div id="authErr" class="alert" style="display:none"></div>
+      <div class="modal-actions">
+        <button onclick="closeAuthModal()">Cancelar</button>
+        <button class="primary" onclick="submitAuth()">Habilitar edición</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Configuración de 3 Editores y PINs -->
+  <div id="pinConfigModal" class="modal-backdrop no-print">
+    <div class="modal-card">
+      <h3>Configurar 3 Editores y PINs</h3>
+      <p>Solo los editores activos pueden modificar este dispositivo. Los cambios se guardan con hash SHA-256 en el navegador.</p>
+      <div id="pinConfigRows"></div>
+      <div id="cfgErr" class="alert" style="display:none"></div>
+      <div class="modal-actions">
+        <button onclick="closePinConfigModal()">Cerrar</button>
+        <button class="primary" onclick="savePinConfig()">Guardar PINs</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const MEDICOS = ["ABUD", "AVIT", "BARALLE", "BARRUFALDI", "BISIO", "CERNETTI", "CORREA", "DALMASSO", "FRIAS", "IBARROLA", "INVERNIZZI", "LEADEN", "MAURICIO", "MARINI", "MARRONE", "MUÑOZ", "NARDINI", "OCAMPO", "POLIZZI", "PRIETO", "SANTILLAN", "SEQUEIRA", "SPERANZA", "VIVAS"];
     const CENTROS = [{"name": "HOSPITAL", "nodo": false}, {"name": "SARMIENTO 1", "nodo": false}, {"name": "SARMIENTO 2", "nodo": true}, {"name": "CIC", "nodo": false}, {"name": "NVA ESPAÑA", "nodo": false}, {"name": "11 DE OCTUBRE", "nodo": false}, {"name": "VAN", "nodo": true}, {"name": "VAS", "nodo": true}, {"name": "COSTA DE REYES", "nodo": true}, {"name": "VILLA OBRERA", "nodo": false}];
     const OTRAS = ["OTRAS", "LAR", "ART", "CERTIFICADO MÉDICO", "PROFILÁCTICA"];
     const PERIODOS = [{"id": "Dic-2026", "label": "Diciembre 2026 (15/12/2026 - 14/01/2027)", "start": "2026-12-15", "end": "2027-01-14"}, {"id": "Ene-2027", "label": "Enero 2027 (15/01/2027 - 14/02/2027)", "start": "2027-01-15", "end": "2027-02-14"}, {"id": "Feb-2027", "label": "Febrero 2027 (15/02/2027 - 14/03/2027)", "start": "2027-02-15", "end": "2027-03-14"}, {"id": "Mar-2027", "label": "Marzo 2027 (15/03/2027 - 14/04/2027)", "start": "2027-03-15", "end": "2027-04-14"}, {"id": "Abr-2027", "label": "Abril 2027 (15/04/2027 - 14/05/2027)", "start": "2027-04-15", "end": "2027-05-14"}, {"id": "May-2027", "label": "Mayo 2027 (15/05/2027 - 14/06/2027)", "start": "2027-05-15", "end": "2027-06-14"}, {"id": "Jun-2027", "label": "Junio 2027 (15/06/2027 - 14/07/2027)", "start": "2027-06-15", "end": "2027-07-14"}, {"id": "Jul-2027", "label": "Julio 2027 (15/07/2027 - 14/08/2027)", "start": "2027-07-15", "end": "2027-08-14"}, {"id": "Ago-2027", "label": "Agosto 2027 (15/08/2027 - 14/09/2027)", "start": "2027-08-15", "end": "2027-09-14"}, {"id": "Sep-2027", "label": "Septiembre 2027 (15/09/2027 - 14/10/2027)", "start": "2027-09-15", "end": "2027-10-14"}, {"id": "Oct-2027", "label": "Octubre 2027 (15/10/2027 - 14/11/2027)", "start": "2027-10-15", "end": "2027-11-14"}, {"id": "Nov-2027", "label": "Noviembre 2027 (15/11/2027 - 14/12/2027)", "start": "2027-11-15", "end": "2027-12-14"}, {"id": "Dic-2027", "label": "Diciembre 2027 (15/12/2027 - 14/01/2028)", "start": "2027-12-15", "end": "2028-01-14"}];
     const DIAS = ["LUNES","MARTES","MIÉRCOLES","JUEVES","VIERNES","SÁBADO","DOMINGO"];
-    const STORAGE_KEY = "guardias_mg_2027_v3";
+    const STORAGE_KEY = "guardias_mg_2027_v4";
+
+
+    const AUTH_KEY = "guardias_mg_2027_v4_auth";
+    const DEFAULT_EDITORS = [
+      { id: "editor1", name: "Editor 1 (Coordinación)", pinHash: "" },
+      { id: "editor2", name: "Editor 2 (Guardias)", pinHash: "" },
+      { id: "editor3", name: "Editor 3 (Coberturas)", pinHash: "" }
+    ];
+    const DEFAULT_PINS = { editor1: "1111", editor2: "2222", editor3: "3333" };
+
+    async function sha256Hex(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest("SHA-256", enc);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function loadAuthState() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.editors) && parsed.editors.length === 3) {
+            return {
+              editors: parsed.editors,
+              session: parsed.session || null
+            };
+          }
+        }
+      } catch (e) {}
+      return { editors: JSON.parse(JSON.stringify(DEFAULT_EDITORS)), session: null };
+    }
+
+    function saveAuthState() {
+      localStorage.setItem(AUTH_KEY, JSON.stringify(authState));
+    }
+
+    let authState = loadAuthState();
+
+    async function ensureDefaultPins() {
+      let changed = false;
+      for (const ed of authState.editors) {
+        if (!ed.pinHash) {
+          ed.pinHash = await sha256Hex(DEFAULT_PINS[ed.id] || "1234");
+          changed = true;
+        }
+      }
+      if (changed) saveAuthState();
+    }
+
+    function canEdit() {
+      return !!(authState.session && authState.session.editorId);
+    }
+
+    function updateRoleUI() {
+      const badge = document.getElementById("roleBadge");
+      const btnAuth = document.getElementById("btnAuth");
+      const btnLock = document.getElementById("btnLock");
+      const btnCfg = document.getElementById("btnCfgPins");
+      const btnReset = document.getElementById("btnReset");
+      const importBtn = document.querySelector('button[onclick*="importFile"]');
+
+      if (canEdit()) {
+        badge.className = "role-badge editor";
+        badge.textContent = "Editando: " + authState.session.name;
+        btnAuth.style.display = "none";
+        btnLock.style.display = "";
+        btnCfg.style.display = "";
+        btnReset.disabled = false;
+        if (importBtn) importBtn.disabled = false;
+      } else {
+        badge.className = "role-badge viewer";
+        badge.textContent = "Solo lectura";
+        btnAuth.style.display = "";
+        btnLock.style.display = "none";
+        btnCfg.style.display = "none";
+        btnReset.disabled = true;
+        if (importBtn) importBtn.disabled = true;
+      }
+    }
+
+    function openAuthModal() {
+      const sel = document.getElementById("authProfile");
+      sel.innerHTML = authState.editors.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
+      document.getElementById("authPin").value = "";
+      const err = document.getElementById("authErr");
+      err.style.display = "none";
+      document.getElementById("authModal").classList.add("open");
+      setTimeout(() => document.getElementById("authPin").focus(), 50);
+    }
+
+    function closeAuthModal() {
+      document.getElementById("authModal").classList.remove("open");
+    }
+
+    async function submitAuth() {
+      const id = document.getElementById("authProfile").value;
+      const pin = document.getElementById("authPin").value.trim();
+      const err = document.getElementById("authErr");
+      const ed = authState.editors.find(x => x.id === id);
+      if (!ed) return;
+      const hash = await sha256Hex(pin);
+      if (!pin || hash !== ed.pinHash) {
+        err.textContent = "PIN incorrecto para " + ed.name + ".";
+        err.style.display = "block";
+        return;
+      }
+      authState.session = { editorId: ed.id, name: ed.name, at: Date.now() };
+      saveAuthState();
+      closeAuthModal();
+      updateRoleUI();
+      render();
+    }
+
+    function lockToViewer() {
+      authState.session = null;
+      saveAuthState();
+      updateRoleUI();
+      render();
+    }
+
+    function openPinConfigModal() {
+      if (!canEdit()) return;
+      const wrap = document.getElementById("pinConfigRows");
+      wrap.innerHTML = authState.editors.map((ed, idx) => `
+        <div class="pin-cfg-grid">
+          <input type="text" id="edName_${idx}" value="${ed.name}" placeholder="Nombre editor ${idx+1}" />
+          <input type="password" id="edPin_${idx}" inputmode="numeric" placeholder="Nuevo PIN (opcional)" />
+        </div>
+      `).join("");
+      document.getElementById("cfgErr").style.display = "none";
+      document.getElementById("pinConfigModal").classList.add("open");
+    }
+
+    function closePinConfigModal() {
+      document.getElementById("pinConfigModal").classList.remove("open");
+    }
+
+    async function savePinConfig() {
+      if (!canEdit()) return;
+      const err = document.getElementById("cfgErr");
+      for (let i = 0; i < authState.editors.length; i++) {
+        const nameVal = document.getElementById("edName_" + i).value.trim();
+        const pinVal = document.getElementById("edPin_" + i).value.trim();
+        if (!nameVal) {
+          err.textContent = "Todos los editores deben tener un nombre.";
+          err.style.display = "block";
+          return;
+        }
+        if (pinVal && !/^[0-9]{4,8}$/.test(pinVal)) {
+          err.textContent = "El PIN debe tener entre 4 y 8 dígitos numéricos.";
+          err.style.display = "block";
+          return;
+        }
+        authState.editors[i].name = nameVal;
+        if (pinVal) {
+          authState.editors[i].pinHash = await sha256Hex(pinVal);
+        }
+      }
+      const cur = authState.editors.find(e => e.id === authState.session.editorId);
+      if (cur) authState.session.name = cur.name;
+      saveAuthState();
+      closePinConfigModal();
+      updateRoleUI();
+      render();
+    }
 
     let state = loadState();
     let currentView = "calendario";
@@ -394,6 +613,17 @@
       else if (currentView === "coberturas") renderCoberturas(container, p);
       else if (currentView === "licencias") renderLicencias(container);
       else renderResumen(container, p);
+      if (!canEdit()) {
+        container.classList.add("readonly-lock");
+        container.querySelectorAll("select, button").forEach(el => {
+          if (el.closest(".toolbar") && el.type === "radio") return;
+          if (el.type === "date") return;
+          el.disabled = true;
+        });
+      } else {
+        container.classList.remove("readonly-lock");
+      }
+      updateRoleUI();
     }
 
     function renderCalendario(container, p) {
@@ -426,6 +656,7 @@
     }
 
     function setGuardNodo(iso, val) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const d = getGuardDay(iso);
       d.nodo = val;
       state.guardias[iso] = d;
@@ -433,6 +664,7 @@
       render();
     }
     function setGuardSlot(iso, idx, val) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const d = getGuardDay(iso);
       d.g = d.g || ["","","",""];
       d.g[idx] = val;
@@ -562,6 +794,7 @@
       render();
     }
     function setCentro(iso, centro, campo, val) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const day = getCovDay(iso);
       day.centros = day.centros || {};
       day.centros[centro] = day.centros[centro] || { tm:"", tt:"", nodo:"" };
@@ -571,6 +804,7 @@
       render();
     }
     function setCobSlot(iso, slot, val) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const day = getCovDay(iso);
       day.cob = day.cob || ["","","",""];
       day.cob[slot] = val;
@@ -579,6 +813,7 @@
       render();
     }
     function setOtras(iso, item, campo, val) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const day = getCovDay(iso);
       day.otras = day.otras || {};
       day.otras[item] = day.otras[item] || { tm:"", tt:"" };
@@ -614,6 +849,7 @@
     }
 
     function addLicencia() {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       const medico = document.getElementById("licMed").value;
       const motivo = document.getElementById("licMotivo").value;
       const desde = document.getElementById("licDesde").value;
@@ -624,6 +860,7 @@
       render();
     }
     function delLicencia(i) {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       state.licencias.splice(i, 1);
       saveState();
       render();
@@ -660,6 +897,7 @@
       a.click();
     }
     function importJSON(ev) {
+      if (!canEdit()) { ev.target.value=''; return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.'); }
       const f = ev.target.files[0];
       if (!f) return;
       const r = new FileReader();
@@ -671,6 +909,7 @@
       r.readAsText(f);
     }
     function resetDemo() {
+      if (!canEdit()) return alert('Modo Solo lectura: inicie sesión con un PIN de editor autorizado.');
       if (!confirm("¿Borrar todos los datos guardados en el dispositivo?")) return;
       state = { guardias: {}, coberturas: {}, licencias: [] };
       saveState();
@@ -694,7 +933,10 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
-    render();
+    ensureDefaultPins().then(() => {
+      updateRoleUI();
+      render();
+    });
   </script>
 </body>
 </html>
